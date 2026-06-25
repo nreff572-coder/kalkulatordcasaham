@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DCA Stock Calculator</title>
+    <style>
+        /* === TEMA & VARIABEL === */
+        :root {
+            --bg-body: #F8FAFC;
+            --bg-card: #FFFFFF;
+            --bg-input: #F1F5F9;
+            --text-main: #0F172A;
+            --text-muted: #64748B;
+            --primary: #2563EB;
+            --primary-hover: #1D4ED8;
+            --success: #10B981;
+            --danger: #EF4444;
+            --warning: #F59E0B;
+            --border: #E2E8F0;
+            --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+            --radius: 20px;
+        }
+
+        [data-theme="dark"] {
+            --bg-body: #0F172A;
+            --bg-card: #1E293B;
+            --bg-input: #0F172A;
+            --text-main: #F8FAFC;
+            --text-muted: #94A3B8;
+            --primary: #3B82F6;
+            --primary-hover: #60A5FA;
+            --border: #334155;
+            --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+        }
+
+        /* === RESET === */
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', 'Poppins', sans-serif; }
+        body { background: var(--bg-body); color: var(--text-main); line-height: 1.5; transition: 0.3s; padding-bottom: 50px; }
+        .container { max-width: 480px; margin: 0 auto; padding: 20px; }
+
+        /* === TIPOGRAFI === */
+        .text-center { text-align: center; }
+        h1 { font-size: 24px; color: var(--primary); margin-bottom: 4px; }
+        h2 { font-size: 16px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+        .subtitle { font-size: 12px; color: var(--text-muted); margin-bottom: 24px; }
+        .text-success { color: var(--success); font-weight: 600; }
+        .text-danger { color: var(--danger); font-weight: 600; }
+
+        /* === KOMPONEN UI === */
+        .card { background: var(--bg-card); border-radius: var(--radius); padding: 20px; margin-bottom: 20px; box-shadow: var(--shadow); border: 1px solid var(--border); }
+        .form-group { margin-bottom: 16px; width: 100%; }
+        label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; font-weight: 500; }
+        
+        input {
+            width: 100%; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border);
+            background: var(--bg-input); color: var(--text-main); font-size: 14px; transition: 0.2s; outline: none;
+        }
+        input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+        
+        .flex-row { display: flex; gap: 12px; align-items: flex-end; margin-bottom: 12px; }
+        .flex-1 { flex: 1; }
+
+        /* === TOMBOL === */
+        button { border: none; border-radius: 12px; padding: 14px; font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.2s; width: 100%; }
+        button:active { transform: scale(0.98); }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-outline { background: transparent; border: 1px dashed var(--primary); color: var(--primary); padding: 10px; margin-bottom: 16px; }
+        .btn-danger-icon { background: rgba(239, 68, 68, 0.1); color: var(--danger); width: 45px; height: 45px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 12px; margin-bottom: 16px; }
+        .btn-danger-icon:disabled { opacity: 0.3; cursor: not-allowed; }
+        .btn-ghost { background: transparent; color: var(--text-muted); border: 1px solid var(--border); margin-top: 10px; }
+
+        /* === GRID HASIL === */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+        .grid-item { background: var(--bg-input); padding: 12px; border-radius: 12px; border: 1px solid var(--border); }
+        .grid-item span { display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
+        .grid-item strong { display: block; font-size: 14px; word-wrap: break-word; }
+        .col-span-2 { grid-column: span 2; }
+
+        /* === LAIN-LAIN === */
+        .analysis-box { background: rgba(37, 99, 235, 0.05); border-left: 4px solid var(--primary); padding: 12px 16px; border-radius: 0 12px 12px 0; font-size: 13px; line-height: 1.6; margin-bottom: 16px; }
+        .checkbox-label { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; margin-bottom: 16px; }
+        .checkbox-label input { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; margin-bottom: 16px; }
+        th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); }
+        th { color: var(--text-muted); font-weight: 500; }
+        tfoot td { font-weight: 600; border-top: 2px solid var(--border); border-bottom: none; }
+
+        canvas { width: 100%; height: 220px; background: var(--bg-input); border-radius: 12px; margin-top: 16px; padding: 10px; border: 1px solid var(--border); }
+        
+        .history-list { font-size: 12px; }
+        .history-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); }
+        .history-item:last-child { border-bottom: none; }
+        
+        .hidden { display: none !important; }
+        .fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .theme-btn { background: transparent; border: none; width: auto; font-size: 20px; padding: 8px; cursor: pointer; display: block; margin-left: auto; }
+        footer { text-align: center; font-size: 11px; color: var(--text-muted); margin-top: 32px; }
+        .disclaimer { background: var(--bg-card); padding: 12px; border-radius: 12px; border: 1px solid var(--border); text-align: justify; margin-bottom: 16px; line-height: 1.5; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <button class="theme-btn" id="themeToggle" onclick="toggleTheme()" title="Ganti Tema">🌙</button>
+    
+    <div class="text-center">
+        <h1>Kalkulator DCA Saham</h1>
+        <div class="subtitle">Average Price • Break Even • Profit & Loss</div>
+    </div>
+
+    <div class="card">
+        <h2>📊 Informasi Saham</h2>
+        <div class="form-group">
+            <label>Kode Saham (Opsional)</label>
+            <input type="text" id="stockCode" placeholder="Contoh: BBCA" style="text-transform: uppercase;" autocomplete="off">
+        </div>
+        <div class="form-group">
+            <label>Harga Pasar Saat Ini (Opsional)</label>
+            <input type="text" id="currentPrice" placeholder="Rp 0" oninput="handleInputFormat(this)" autocomplete="off">
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>🛒 Daftar Pembelian</h2>
+        <div id="purchaseList"></div>
+        <button class="btn-outline" onclick="addPurchaseRow()">➕ Tambah Pembelian</button>
+        <button class="btn-primary" onclick="processCalculation()">Hitung Portofolio</button>
+        <button class="btn-ghost" onclick="resetApp()">Reset Data</button>
+    </div>
+
+    <div id="resultContainer" class="hidden fade-in">
+        
+        <div class="card">
+            <h2>📈 Ringkasan Portofolio</h2>
+            <div id="analysisText" class="analysis-box"></div>
+            
+            <div class="grid-2">
+                <div class="grid-item col-span-2">
+                    <span>Average Price</span>
+                    <strong id="resAvg" style="color: var(--primary); font-size: 18px;">Rp 0</strong>
+                </div>
+                <div class="grid-item">
+                    <span>Total Lot</span>
+                    <strong id="resLot">0</strong>
+                </div>
+                <div class="grid-item">
+                    <span>Total Lembar</span>
+                    <strong id="resShares">0</strong>
+                </div>
+                <div class="grid-item col-span-2">
+                    <span>Total Modal</span>
+                    <strong id="resCapital">Rp 0</strong>
+                </div>
+                
+                <div class="grid-item pnl-section hidden">
+                    <span>Nilai Pasar</span>
+                    <strong id="resMarketValue">Rp 0</strong>
+                </div>
+                <div class="grid-item pnl-section hidden">
+                    <span>Profit / Loss</span>
+                    <strong id="resPnL">Rp 0</strong>
+                </div>
+                <div class="grid-item col-span-2 pnl-section hidden">
+                    <span>Persentase PnL</span>
+                    <strong id="resPnLPct">0%</strong>
+                </div>
+            </div>
+            
+            <canvas id="chartCanvas"></canvas>
+        </div>
+
+        <div class="card">
+            <h2>🎯 Break Even & Target</h2>
+            <label class="checkbox-label">
+                <input type="checkbox" id="useFee" onchange="calculateBEPAndTarget()">
+                <span>Gunakan Fee (Beli 0.15%, Jual 0.25%)</span>
+            </label>
+            
+            <div class="grid-2">
+                <div class="grid-item col-span-2">
+                    <span>Harga Impas (BEP)</span>
+                    <strong id="resBEP">Rp 0</strong>
+                </div>
+            </div>
+
+            <div style="border-top: 1px dashed var(--border); margin: 16px 0;"></div>
+            
+            <div class="form-group">
+                <label>Target Profit (%)</label>
+                <input type="text" id="targetPct" placeholder="10" oninput="handleInputFormat(this); calculateBEPAndTarget();" autocomplete="off">
+            </div>
+            <div class="grid-2">
+                <div class="grid-item col-span-2">
+                    <span>Target Harga Jual</span>
+                    <strong id="resTargetSell" style="color: var(--warning);">Rp 0</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>📉 Simulasi Average Down</h2>
+            <div class="form-group">
+                <label>Target Average Price Impian</label>
+                <input type="text" id="simTargetAvg" placeholder="Rp 0" oninput="handleInputFormat(this)" autocomplete="off">
+            </div>
+            <div class="form-group">
+                <label>Rencana Harga Beli</label>
+                <input type="text" id="simNextPrice" placeholder="Rp 0" oninput="handleInputFormat(this)" autocomplete="off">
+            </div>
+            <button class="btn-primary" onclick="simulateAverageDown()" style="padding: 10px;">Simulasikan</button>
+            <div id="simResult" class="analysis-box hidden" style="margin-top: 16px; margin-bottom: 0;"></div>
+        </div>
+
+        <div class="card">
+            <h2>📋 Detail Transaksi</h2>
+            <div style="overflow-x: auto;">
+                <table id="txTable">
+                    <thead>
+                        <tr>
+                            <th>Harga</th>
+                            <th>Lot</th>
+                            <th>Modal</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="2">Total Modal</td>
+                            <td id="tblTotal">Rp 0</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>🕒 Riwayat Kalkulasi</h2>
+        <div id="historyList" class="history-list"></div>
+        <button class="btn-ghost" onclick="clearHistory()" style="font-size: 12px; padding: 10px;">Hapus Riwayat</button>
+    </div>
+
+    <div class="card">
+        <h2>💡 Edukasi: Dollar Cost Averaging</h2>
+        <p style="font-size: 12px; color: var(--text-muted); text-align: justify;">
+            <strong>DCA</strong> adalah strategi membeli aset secara bertahap dalam beberapa transaksi terpisah. Hal ini bertujuan untuk mendapatkan harga rata-rata (average) yang lebih stabil dibandingkan membeli sekaligus (lump sum).
+            <br><br>
+            Walaupun dapat meminimalisir risiko <em>timing</em> pasar yang salah, strategi ini tetap memerlukan analisa fundamental perusahaan yang baik agar tidak terus menerus membeli saham yang terus merugi secara permanen (menangkap pisau jatuh).
+        </p>
+    </div>
+
+    <footer>
+        <div class="disclaimer">
+            <strong>Disclaimer:</strong> Aplikasi ini murni berjalan di browser Anda (tanpa server). Hasil perhitungan adalah alat bantu edukasi. Segala keputusan finansial merupakan tanggung jawab penuh pengguna.
+        </div>
+        Made with ❤️ for Indonesian Investors<br>
+        Version 2.0 • Pure JavaScript
+    </footer>
+</div>
+
+<script>
+    /** * STATE MANAGEMENT INTERNAL
+     * Menyimpan data murni angka agar perhitungan tidak menggunakan manipulasi String.
+     */
+    const AppState = {
+        totalLot: 0,
+        totalShares: 0,
+        totalCapital: 0,
+        avgPrice: 0,
+        bepPrice: 0,
+        currentPrice: 0
+    };
+
+    /** FUNGSI UTILITAS STANDAR **/
+    function cleanNumber(value) {
+        if (!value) return 0;
+        const cleaned = value.toString().replace(/[^0-9]/g, '');
+        return Number(cleaned) || 0;
+    }
+
+    function formatRupiah(number) {
+        if (isNaN(number) || !isFinite(number)) return "Rp0";
+        // Menggunakan standard format Indonesia
+        return "Rp" + Math.round(number).toLocaleString('id-ID');
+    }
+
+    function handleInputFormat(inputEl) {
+        const rawValue = cleanNumber(inputEl.value);
+        if (rawValue === 0 && inputEl.value.replace(/[^0-9]/g, '').length === 0) {
+            inputEl.value = '';
+        } else {
+            inputEl.value = rawValue.toLocaleString('id-ID');
+        }
+    }
+
+    /** TEMA (DARK/LIGHT) **/
+    function toggleTheme() {
+        const body = document.documentElement;
+        const currentTheme = body.getAttribute('data-theme');
+        const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+        
+        body.setAttribute('data-theme', newTheme);
+        localStorage.setItem('dca_theme', newTheme);
+        document.getElementById('themeToggle').innerText = newTheme === 'dark' ? '☀️' : '🌙';
+        
+        // Render ulang canvas jika sedang tampil
+        if (!document.getElementById('resultContainer').classList.contains('hidden')) {
+            drawChart();
+        }
+    }
+
+    function initTheme() {
+        const saved = localStorage.getItem('dca_theme');
+        if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            document.getElementById('themeToggle').innerText = '☀️';
+        }
+    }
+
+    /** MANAJEMEN BARIS INPUT **/
+    function addPurchaseRow() {
+        const container = document.getElementById('purchaseList');
+        const rowId = 'row_' + Date.now() + Math.random().toString(36).substr(2, 5);
+        
+        const rowHTML = `
+            <div class="flex-row row-item" id="${rowId}">
+                <div class="form-group flex-1">
+                    <label>Harga Beli</label>
+                    <input type="text" class="input-price" placeholder="Harga" oninput="handleInputFormat(this)">
+                </div>
+                <div class="form-group flex-1">
+                    <label>Jumlah Lot</label>
+                    <input type="text" class="input-lot" placeholder="Lot" oninput="handleInputFormat(this)">
+                </div>
+                <button class="btn-danger-icon btn-del" onclick="removeRow('${rowId}')" title="Hapus Baris">🗑️</button>
+            </div>
+        `;
+        container.insertAdjacentHTML('beforeend', rowHTML);
+        validateDeleteButtons();
+    }
+
+    function removeRow(id) {
+        const rows = document.querySelectorAll('.row-item');
+        if (rows.length > 1) {
+            document.getElementById(id).remove();
+            validateDeleteButtons();
+        }
+    }
+
+    function validateDeleteButtons() {
+        const btns = document.querySelectorAll('.btn-del');
+        btns.forEach(btn => btn.disabled = btns.length === 1);
+    }
+
+    function resetApp() {
+        document.getElementById('stockCode').value = '';
+        document.getElementById('currentPrice').value = '';
+        document.getElementById('purchaseList').innerHTML = '';
+        document.getElementById('resultContainer').classList.add('hidden');
+        addPurchaseRow();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /** KALKULASI UTAMA **/
+    function processCalculation() {
+        const rows = document.querySelectorAll('.row-item');
+        let tempTotalLot = 0;
+        let tempTotalCapital = 0;
+        let tableRowsHTML = '';
+
+        rows.forEach(row => {
+            const price = cleanNumber(row.querySelector('.input-price').value);
+            const lot = cleanNumber(row.querySelector('.input-lot').value);
+
+            if (price > 0 && lot > 0) {
+                const shares = lot * 100;
+                const modal = price * shares;
+                
+                tempTotalLot += lot;
+                tempTotalCapital += modal;
+
+                tableRowsHTML += `
+                    <tr>
+                        <td>${formatRupiah(price)}</td>
+                        <td>${lot.toLocaleString('id-ID')}</td>
+                        <td>${formatRupiah(modal)}</td>
+                    </tr>
+                `;
+            }
+        });
+
+        // Validasi pembagian dengan nol
+        if (tempTotalLot === 0) {
+            alert("Harap masukkan minimal 1 baris pembelian dengan Harga dan Lot yang lebih dari nol.");
+            return;
+        }
+
+        // Update State
+        AppState.totalLot = tempTotalLot;
+        AppState.totalShares = tempTotalLot * 100;
+        AppState.totalCapital = tempTotalCapital;
+        AppState.avgPrice = tempTotalCapital / AppState.totalShares;
+        AppState.currentPrice = cleanNumber(document.getElementById('currentPrice').value);
+
+        renderResults(tableRowsHTML);
+        
+        // Memastikan kontainer dirender DOM sebelum menggambar canvas
+        const resultContainer = document.getElementById('resultContainer');
+        resultContainer.classList.remove('hidden');
+        
+        // Hitung sub-fitur
+        calculateBEPAndTarget();
+        
+        // Gunakan timeout kecil agar browser merender display block terlebih dahulu, sehingga width canvas bisa dihitung
+        setTimeout(() => {
+            drawChart();
+            resultContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 50);
+
+        saveToHistory();
+    }
+
+    function renderResults(tableHTML) {
+        // Tulis ringkasan basic
+        document.getElementById('resAvg').innerText = formatRupiah(AppState.avgPrice);
+        document.getElementById('resLot').innerText = AppState.totalLot.toLocaleString('id-ID');
+        document.getElementById('resShares').innerText = AppState.totalShares.toLocaleString('id-ID');
+        document.getElementById('resCapital').innerText = formatRupiah(AppState.totalCapital);
+        
+        // Tabel
+        document.querySelector('#txTable tbody').innerHTML = tableHTML;
+        document.getElementById('tblTotal').innerText = formatRupiah(AppState.totalCapital);
+
+        // Analisis PnL
+        const pnlEls = document.querySelectorAll('.pnl-section');
+        const analysisText = document.getElementById('analysisText');
+
+        if (AppState.currentPrice > 0) {
+            pnlEls.forEach(el => el.classList.remove('hidden'));
+            
+            const marketValue = AppState.currentPrice * AppState.totalShares;
+            const pnlAmount = marketValue - AppState.totalCapital;
+            const pnlPct = (pnlAmount / AppState.totalCapital) * 100;
+            
+            document.getElementById('resMarketValue').innerText = formatRupiah(marketValue);
+            
+            const pnlStr = formatRupiah(Math.abs(pnlAmount));
+            const pnlEl = document.getElementById('resPnL');
+            const pctEl = document.getElementById('resPnLPct');
+
+            if (pnlAmount > 0) {
+                pnlEl.innerText = `+${pnlStr} (Floating Profit)`;
+                pnlEl.className = 'text-success';
+                pctEl.innerText = `+${pnlPct.toFixed(2)}%`;
+                pctEl.className = 'text-success';
+                analysisText.innerHTML = `Posisi investasi Anda saat ini sedang mengalami <span class="text-success">keuntungan sebesar ${pnlPct.toFixed(2)}%</span>.`;
+            } else if (pnlAmount < 0) {
+                pnlEl.innerText = `-${pnlStr} (Floating Loss)`;
+                pnlEl.className = 'text-danger';
+                pctEl.innerText = `${pnlPct.toFixed(2)}%`;
+                pctEl.className = 'text-danger';
+                analysisText.innerHTML = `Posisi investasi Anda mengalami <span class="text-danger">kerugian ${Math.abs(pnlPct).toFixed(2)}%</span>. Jika fundamental bagus, Anda bisa mempertimbangkan strategi Average Down.`;
+            } else {
+                pnlEl.innerText = `Impas`;
+                pnlEl.className = '';
+                pctEl.innerText = `0.00%`;
+                pctEl.className = '';
+                analysisText.innerHTML = `Posisi investasi Anda saat ini berada pada titik Impas (Break Even).`;
+            }
+        } else {
+            pnlEls.forEach(el => el.classList.add('hidden'));
+            analysisText.innerHTML = `Anda telah memiliki <strong>${AppState.totalLot.toLocaleString('id-ID')} lot</strong>. Masukkan 'Harga Pasar Saat Ini' pada form di atas untuk menganalisis keuntungan/kerugian (PnL).`;
+        }
+    }
+
+    /** BEP & TARGET PROFIT **/
+    function calculateBEPAndTarget() {
+        if (AppState.totalShares === 0) return;
+
+        const useFee = document.getElementById('useFee').checked;
+        
+        if (useFee) {
+            // Formula akurat BEP dengan fee (Beli 0.15%, Jual 0.25%)
+            // Jual * (1 - 0.0025) = Beli * (1 + 0.0015)
+            AppState.bepPrice = (AppState.avgPrice * 1.0015) / 0.9975;
+        } else {
+            AppState.bepPrice = AppState.avgPrice;
+        }
+
+        document.getElementById('resBEP').innerText = formatRupiah(AppState.bepPrice);
+
+        // Kalkulasi Target
+        const targetPct = cleanNumber(document.getElementById('targetPct').value);
+        if (targetPct > 0) {
+            const targetSell = AppState.bepPrice * (1 + (targetPct / 100));
+            document.getElementById('resTargetSell').innerText = formatRupiah(targetSell);
+        } else {
+            document.getElementById('resTargetSell').innerText = 'Rp 0';
+        }
+
+        // Gambar ulang grafik karena target mungkin berubah
+        drawChart();
+    }
+
+    /** SIMULASI AVERAGE DOWN **/
+    function simulateAverageDown() {
+        const targetAvg = cleanNumber(document.getElementById('simTargetAvg').value);
+        const nextPrice = cleanNumber(document.getElementById('simNextPrice').value);
+        const resEl = document.getElementById('simResult');
+
+        if (AppState.totalShares === 0) {
+            resEl.innerHTML = '<span class="text-danger">Hitung portofolio Anda terlebih dahulu.</span>';
+            resEl.classList.remove('hidden');
+            return;
+        }
+
+        if (targetAvg === 0 || nextPrice === 0) {
+            resEl.innerHTML = '<span class="text-danger">Masukkan target rata-rata dan rencana harga beli.</span>';
+            resEl.classList.remove('hidden');
+            return;
+        }
+
+        const currentAvg = AppState.avgPrice;
+        
+        // Mencegah error pembagian infinity
+        if (nextPrice === targetAvg) {
+            resEl.innerHTML = '<span class="text-danger">Target Average tidak boleh sama persis dengan Harga Beli Berikutnya dalam simulasi ini.</span>';
+            resEl.classList.remove('hidden');
+            return;
+        }
+
+        // Cek rasionalitas matematika
+        const isReachable = (targetAvg < currentAvg && targetAvg > nextPrice) || 
+                            (targetAvg > currentAvg && targetAvg < nextPrice);
+
+        if (!isReachable) {
+            resEl.innerHTML = `<span class="text-danger">Secara matematis, Average <strong>${formatRupiah(targetAvg)}</strong> tidak mungkin dicapai dengan membeli di harga <strong>${formatRupiah(nextPrice)}</strong>.</span>`;
+            resEl.classList.remove('hidden');
+            return;
+        }
+
+        // Rumus: LembarBaru = LembarLama * (Target - AverageLama) / (HargaBaru - Target)
+        const requiredShares = AppState.totalShares * (targetAvg - currentAvg) / (nextPrice - targetAvg);
+        const requiredLots = Math.ceil(requiredShares / 100);
+        const capitalNeeded = requiredLots * 100 * nextPrice;
+
+        resEl.innerHTML = `
+            Untuk menurunkan/menaikkan Average menjadi <strong>${formatRupiah(targetAvg)}</strong>, 
+            Anda harus membeli minimal <strong>${requiredLots.toLocaleString('id-ID')} Lot</strong> lagi di harga <strong>${formatRupiah(nextPrice)}</strong>.
+            <br><br>Modal tambahan yang harus disiapkan: <strong>${formatRupiah(capitalNeeded)}</strong>.
+        `;
+        resEl.classList.remove('hidden');
+    }
+
+    /** GRAFIK CANVAS **/
+    function drawChart() {
+        const canvas = document.getElementById('chartCanvas');
+        if (!canvas || AppState.avgPrice === 0) return;
+        
+        // Pastikan dimensi valid
+        const width = canvas.width = canvas.offsetWidth;
+        const height = canvas.height = canvas.offsetHeight || 220;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, width, height);
+
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        const textColor = isDark ? '#94A3B8' : '#64748B';
+        const labelColor = isDark ? '#F8FAFC' : '#0F172A';
+
+        // Siapkan data
+        const data = [{ label: 'Average', val: AppState.avgPrice, color: '#2563EB' }];
+        
+        if (AppState.currentPrice > 0) {
+            data.push({ 
+                label: 'Current', 
+                val: AppState.currentPrice, 
+                color: AppState.currentPrice >= AppState.avgPrice ? '#10B981' : '#EF4444' 
+            });
+        }
+        
+        const targetPct = cleanNumber(document.getElementById('targetPct').value);
+        if (targetPct > 0) {
+            const targetSell = AppState.bepPrice * (1 + (targetPct / 100));
+            data.push({ label: 'Target', val: targetSell, color: '#F59E0B' });
+        }
+
+        // Hitung skala
+        const maxVal = Math.max(...data.map(d => d.val)) * 1.25; 
+        const barWidth = Math.min(50, (width / data.length) * 0.5);
+        const gap = width / data.length;
+
+        ctx.font = '12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+
+        data.forEach((item, i) => {
+            const x = (i * gap) + (gap / 2);
+            const barHeight = (item.val / maxVal) * (height - 50);
+            const y = height - 20 - barHeight;
+
+            // Gambar Bar
+            ctx.fillStyle = item.color;
+            ctx.beginPath();
+            ctx.roundRect(x - barWidth/2, y, barWidth, barHeight, [6, 6, 0, 0]);
+            ctx.fill();
+
+            // Teks Label Bawah
+            ctx.fillStyle = textColor;
+            ctx.fillText(item.label, x, height - 2);
+
+            // Teks Angka Atas
+            ctx.fillStyle = labelColor;
+            ctx.font = 'bold 11px Inter, sans-serif';
+            ctx.fillText(formatRupiah(item.val), x, y - 8);
+        });
+    }
+
+    /** LOCAL STORAGE RIWAYAT **/
+    function saveToHistory() {
+        const code = (document.getElementById('stockCode').value || 'SAHAM').toUpperCase();
+        const dateStr = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+        
+        // Kalkulasi PnL Persen untuk riwayat
+        let pnlPct = 0;
+        if (AppState.currentPrice > 0) {
+            const mv = AppState.currentPrice * AppState.totalShares;
+            pnlPct = ((mv - AppState.totalCapital) / AppState.totalCapital) * 100;
+        }
+
+        const historyData = {
+            date: dateStr, code: code, avg: AppState.avgPrice, pnl: pnlPct
+        };
+
+        let db = JSON.parse(localStorage.getItem('dca_db') || '[]');
+        db.unshift(historyData);
+        if (db.length > 5) db.pop(); // Batasi 5 riwayat terakhir
+        
+        localStorage.setItem('dca_db', JSON.stringify(db));
+        loadHistory();
+    }
+
+    function loadHistory() {
+        const db = JSON.parse(localStorage.getItem('dca_db') || '[]');
+        const container = document.getElementById('historyList');
+        
+        if (db.length === 0) {
+            container.innerHTML = '<div style="text-align:center; color:var(--text-muted); padding: 10px;">Belum ada data.</div>';
+            return;
+        }
+
+        container.innerHTML = db.map(item => {
+            let color = 'var(--text-muted)';
+            let sign = '';
+            if (item.pnl > 0) { color = 'var(--success)'; sign = '+'; }
+            if (item.pnl < 0) { color = 'var(--danger)'; }
+
+            return `
+            <div class="history-item">
+                <div>
+                    <strong style="color:var(--primary); font-size:14px;">${item.code}</strong><br>
+                    <span style="color:var(--text-muted); font-size:11px;">${item.date}</span>
+                </div>
+                <div style="text-align: right;">
+                    <strong>${formatRupiah(item.avg)}</strong><br>
+                    <span style="color:${color}; font-size:11px; font-weight:600;">
+                        ${item.pnl !== 0 ? sign + item.pnl.toFixed(2) + '%' : '-'}
+                    </span>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    function clearHistory() {
+        localStorage.removeItem('dca_db');
+        loadHistory();
+    }
+
+    /** INIT APLIKASI **/
+    window.onload = () => {
+        initTheme();
+        addPurchaseRow();
+        loadHistory();
+
+        // Listener redraw canvas ketika ukuran layar berubah
+        window.addEventListener('resize', () => {
+            if (!document.getElementById('resultContainer').classList.contains('hidden')) {
+                drawChart();
+            }
+        });
+    };
+</script>
+</body>
+</html>
